@@ -8,9 +8,26 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, Field, computed_field, field_validator, model_validator
+
+
+def Text(max_chars: int, min_chars: int = 0, description: str = "") -> object:
+    """A string for LLM output, limited to `max_chars` in code only.
+
+    Never put maxLength in a schema sent to the model: llama.cpp turns it into a grammar
+    that silently cuts the string off mid-word. Checked here instead, a too-long answer
+    fails validation and goes back to the model with a request to shorten it.
+    """
+    def check(v: str) -> str:
+        if len(v) > max_chars:
+            raise ValueError(f"too long ({len(v)} characters); rewrite it in under {max_chars} characters")
+        return v
+
+    hint = f"under {max_chars} characters"
+    return Annotated[str, Field(min_length=min_chars, description=f"{description} ({hint})" if description else hint),
+                     AfterValidator(check)]
 
 
 class Genre(StrEnum):
@@ -40,8 +57,8 @@ class Status(StrEnum):
 
 class Fact(BaseModel):
     id: str = Field(pattern=r"^f[1-9][0-9]?$", description="f1, f2, ... in order")
-    statement: str = Field(min_length=8, max_length=280, description="One atomic, true statement in plain words")
-    key_term: str = Field(min_length=1, max_length=60, description="The one word or short phrase the fact hinges on; it appears in the statement")
+    statement: Text(280, 8, "One atomic, true statement in plain words")  # type: ignore[valid-type]
+    key_term: Text(60, 1, "The one word or short phrase the fact hinges on; it appears in the statement")  # type: ignore[valid-type]
 
     @model_validator(mode="after")
     def _key_term_in_statement(self) -> "Fact":
@@ -53,7 +70,7 @@ class Fact(BaseModel):
 class FactSheet(BaseModel):
     verdict: Literal["ok", "not_real", "too_broad", "not_science"] = Field(
         description="ok if the concept is a real, suitably narrow science topic")
-    message: str = Field(max_length=400, description="Empty when ok; otherwise a short, friendly reason and, for too_broad, 2-3 narrower topics")
+    message: Text(400, 0, "Empty when ok; otherwise a short, friendly reason and, for too_broad, 2-3 narrower topics")  # type: ignore[valid-type]
     main_fact_id: str = Field(description="id of the single most important fact (goes in the chorus); empty when not ok")
     facts: list[Fact] = Field(max_length=8, description="5-8 facts when ok; empty otherwise")
 
@@ -88,8 +105,8 @@ SECTION_TAG = r"^(Intro|Verse [1-4]|Pre-Chorus|Chorus|Bridge|Outro)$"
 
 
 class LyricLine(BaseModel):
-    sung: str = Field(min_length=1, max_length=120, description="The line exactly as sung: no digits, formulas spelled out ('C O two')")
-    display: str = Field(min_length=1, max_length=120, description="The same line for reading, with normal notation ('CO2')")
+    sung: Text(120, 1, "The line exactly as sung: no digits, formulas spelled out ('C O two')")  # type: ignore[valid-type]
+    display: Text(120, 1, "The same line for reading, with normal notation ('CO2')")  # type: ignore[valid-type]
     fact_ids: list[str] = Field(description="ids of the facts this line teaches; may be empty for a pure hook line")
 
 
@@ -99,7 +116,7 @@ class LyricSection(BaseModel):
 
 
 class Lyrics(BaseModel):
-    title: str = Field(min_length=1, max_length=80)
+    title: Text(80, 1)  # type: ignore[valid-type]
     sections: list[LyricSection] = Field(min_length=2, max_length=7)
 
     def lines(self) -> list[LyricLine]:
@@ -125,17 +142,17 @@ Options = Field(min_length=4, max_length=4, description="Exactly four options; o
 class BlankDraft(BaseModel):
     fact_id: str
     lyric_line: str = Field(description="One lyric line copied exactly, display version")
-    answer: str = Field(min_length=1, max_length=40, description="The word or short phrase from lyric_line to blank out")
+    answer: Text(40, 1, "The word or short phrase from lyric_line to blank out")  # type: ignore[valid-type]
     options: list[str] = Options
-    explanation: str = Field(min_length=10, max_length=240, description="One sentence")
+    explanation: Text(240, 10, "One sentence")  # type: ignore[valid-type]
 
 
 class UnderstandingDraft(BaseModel):
     fact_id: str
-    question: str = Field(min_length=10, max_length=300, description="Applies the fact to a new situation not in the song")
-    answer: str = Field(min_length=1, max_length=120)
+    question: Text(320, 10, "Applies the fact to a new situation not in the song; at most 40 words")  # type: ignore[valid-type]
+    answer: Text(120, 1)  # type: ignore[valid-type]
     options: list[str] = Options
-    explanation: str = Field(min_length=10, max_length=240, description="One sentence")
+    explanation: Text(240, 10, "One sentence")  # type: ignore[valid-type]
 
 
 class QuizDraft(BaseModel):

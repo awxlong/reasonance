@@ -9,6 +9,7 @@ Blanks test memory of the song:
 - Choose lines that teach three different facts; prefer key terms.
 
 Understanding questions test whether the learner can use a fact:
+- Keep each question short: at most 40 words, one or two plain sentences, ending in the question itself.
 - Put the fact in a new, concrete situation that is NOT described in the song (for example a plant kept in a dark cupboard, or an experiment a student runs). Do not just reword a lyric.
 - Each one tests a different fact. Include the main fact ($main_fact_id) if it fits.
 - The level is "$level": $level_rule
@@ -16,7 +17,7 @@ Understanding questions test whether the learner can use a fact:
 For every question:
 - "options": exactly four different options. Exactly one is correct, and "answer" repeats it word-for-word.
 - The three wrong options come from the same category as the answer (another gas for a gas, another organ for an organ, another number for a number) and are plausible to someone who has not learned the song, but clearly wrong to someone who has. Never use "all of the above" or "none of the above".
-- Keep options short and similar in length and style, so the answer does not stand out.
+- Keep options short (ideally under 8 words) and similar in length and style, so the answer does not stand out.
 - "fact_id": the id of the fact the question tests.
 - "explanation": one plain sentence saying why the answer is right.
 

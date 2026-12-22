@@ -116,3 +116,21 @@ def test_unload_llamacpp_without_sleep_support_fails_readably():
 
 def test_unload_router_mode():
     assert "router" in client(lambda r: httpx.Response(200, json={"success": True})).unload()
+
+
+def test_llm_schemas_never_send_string_max_length():
+    """llama.cpp enforces maxLength by cutting strings off mid-word; limits are checked in code instead."""
+    from app.schemas import Lyrics, QuizDraft
+    for model in (FactSheet, Lyrics, QuizDraft):
+        assert "maxLength" not in json.dumps(model.model_json_schema()), model.__name__
+
+
+def test_too_long_text_is_sent_back_to_be_shortened():
+    from app.schemas import QuizDraft
+
+    from .conftest import QUIZ
+    long_quiz = json.loads(json.dumps(QUIZ))
+    long_quiz["understanding"][0]["question"] = "A plant sits in a cupboard. " * 20 + "Why?"
+    llm = FakeLLM([long_quiz, QUIZ])
+    llm.generate("quiz", QuizDraft, concept="c", level="b", level_rule="r", main_fact_id="f1", facts="[]", lyrics="")
+    assert "rewrite it in under 320 characters" in llm.calls[1][-1]["content"]

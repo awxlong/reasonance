@@ -3,7 +3,10 @@ from __future__ import annotations
 
 from functools import cache
 
+import re
+
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 from .config import Settings, load_settings
 from .db import DB, SongNotFound
@@ -12,7 +15,9 @@ from .music.acestep import AceStepMusic
 from .music.base import MusicBackend
 from .music.mock import MockMusic
 from .pipeline import Pipeline
-from .schemas import Health, ServiceHealth, Song, SongCreate, SongCreated, SongPatch, Status
+from .quiz import public_quiz, score
+from .schemas import (Health, QuizPublic, QuizResult, QuizSubmission, ServiceHealth, Song, SongCreate, SongCreated,
+                      SongPatch, Status)
 from .validate import lyric_errors, lyric_warnings
 
 
@@ -24,14 +29,14 @@ class Services:
         self.llm = llm or LLMClient(settings)
         self.music = music or (MockMusic() if settings.music_backend == "mock"
                                else AceStepMusic(settings.acestep_base_url))
-        self.pipeline = Pipeline(self.db, self.llm, settings.song_seconds)
+        self.pipeline = Pipeline(self.db, self.llm, self.music, settings.audio_dir, settings.song_seconds)
         self.start_jobs = start_jobs
 
     def start(self, song_id: str) -> None:
         if self.start_jobs:
             self.pipeline.start(song_id)
         else:  # tests: run inline so results are deterministic
-            self.pipeline.run_text(song_id)
+            self.pipeline.run(song_id)
 
 
 @cache
@@ -63,15 +68,17 @@ def create_app(services: Services | None = None) -> FastAPI:
         svc().start(song.id)
         return SongCreated(song_id=song.id)
 
-    @app.get("/api/songs", response_model=list[Song])
+    hide_answers = {"quiz"}
+
+    @app.get("/api/songs", response_model=list[Song], response_model_exclude={"__all__": hide_answers})
     def list_songs() -> list[Song]:
         return svc().db.list()
 
-    @app.get("/api/songs/{song_id}", response_model=Song)
+    @app.get("/api/songs/{song_id}", response_model=Song, response_model_exclude=hide_answers)
     def read_song(song_id: str) -> Song:
         return get_song(song_id)
 
-    @app.patch("/api/songs/{song_id}", response_model=Song)
+    @app.patch("/api/songs/{song_id}", response_model=Song, response_model_exclude=hide_answers)
     def edit_song(song_id: str, patch: SongPatch) -> Song:
         song = get_song(song_id)
         if song.status != Status.ready_for_review:
@@ -92,7 +99,7 @@ def create_app(services: Services | None = None) -> FastAPI:
                           + lyric_warnings(song.lyrics, svc().settings.song_seconds)) if song.lyrics else [])
         return svc().db.save(song)
 
-    @app.post("/api/songs/{song_id}/regenerate", response_model=Song)
+    @app.post("/api/songs/{song_id}/regenerate", response_model=Song, response_model_exclude=hide_answers)
     def regenerate(song_id: str, part: str) -> Song:
         song = get_song(song_id)
         if song.status not in (Status.ready_for_review, Status.failed):
@@ -102,11 +109,11 @@ def create_app(services: Services | None = None) -> FastAPI:
             raise HTTPException(422, "part must be 'facts' or 'lyrics'.")
         if stage == Status.writing_lyrics and not song.facts:
             raise HTTPException(409, "There are no facts yet to write lyrics from.")
-        svc().pipeline.regenerate(song_id, stage)
+        svc().pipeline.set_stage(song_id, stage)
         svc().start(song_id)
         return svc().db.get(song_id)
 
-    @app.post("/api/songs/{song_id}/retry", response_model=Song)
+    @app.post("/api/songs/{song_id}/retry", response_model=Song, response_model_exclude=hide_answers)
     def retry(song_id: str) -> Song:
         song = get_song(song_id)
         if song.status != Status.failed:
@@ -115,6 +122,51 @@ def create_app(services: Services | None = None) -> FastAPI:
             raise HTTPException(409, "This concept was not accepted; try a different or narrower one.")
         svc().start(song_id)
         return svc().db.get(song_id)
+
+    @app.post("/api/songs/{song_id}/audio", response_model=Song, response_model_exclude=hide_answers)
+    def make_audio(song_id: str, again: bool = False) -> Song:
+        """Learner approved the lyrics: write the quiz, then the music.
+        again=true: sing the same lyrics again with a new seed (keeps the quiz)."""
+        song = get_song(song_id)
+        if again:
+            if song.status not in (Status.ready, Status.failed) or not song.quiz:
+                raise HTTPException(409, "There is no finished song to sing again yet.")
+            svc().pipeline.set_stage(song_id, Status.composing)
+        else:
+            if song.status != Status.ready_for_review:
+                raise HTTPException(409, "The lyrics must be ready for review before making the song.")
+            problems = lyric_errors(song.facts, song.main_fact_id, song.lyrics) if song.lyrics else ["no lyrics"]
+            if problems:
+                raise HTTPException(422, "Fix these before making the song: " + "; ".join(problems))
+            svc().pipeline.set_stage(song_id, Status.writing_quiz)
+        svc().start(song_id)
+        return svc().db.get(song_id)
+
+    @app.get("/api/songs/{song_id}/quiz", response_model=QuizPublic)
+    def get_quiz(song_id: str) -> QuizPublic:
+        song = get_song(song_id)
+        if not song.quiz:
+            raise HTTPException(409, "The quiz is written after you approve the lyrics.")
+        return public_quiz(song.id, song.quiz)
+
+    @app.post("/api/songs/{song_id}/quiz/submit", response_model=QuizResult)
+    def submit_quiz(song_id: str, sub: QuizSubmission) -> QuizResult:
+        song = get_song(song_id)
+        if not song.quiz:
+            raise HTTPException(409, "This song has no quiz yet.")
+        result = score(song.id, song.quiz, song.facts, sub)
+        song.quiz_results.append(result)
+        svc().db.save(song)
+        return result
+
+    @app.get("/api/audio/{name}")
+    def audio(name: str) -> FileResponse:
+        if not re.fullmatch(r"[\w-]+\.(mp3|wav|flac)", name):
+            raise HTTPException(404, "No such audio file.")
+        path = svc().settings.audio_dir / name
+        if not path.is_file():
+            raise HTTPException(404, "No such audio file.")
+        return FileResponse(path)
 
     return app
 

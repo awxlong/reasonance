@@ -3,6 +3,8 @@
     uv run python -m app.cli health
     uv run python -m app.cli song "how photosynthesis works" --genre pop --level beginner
     uv run python -m app.cli show <song_id>
+    uv run python -m app.cli quiz <song_id>            # write the quiz (if needed), then take it
+    uv run python -m app.cli quiz <song_id> --answers  # print it with answers instead
 """
 from __future__ import annotations
 
@@ -12,7 +14,8 @@ import time
 
 from .config import load_settings
 from .main import Services
-from .schemas import Genre, Level, Song, SongCreate, Status
+from .quiz import score
+from .schemas import Genre, Level, QuizSubmission, Song, SongCreate, Status
 
 
 def print_health(s: Services) -> bool:
@@ -46,6 +49,45 @@ def print_song(song: Song) -> None:
         print(f"warning: {w}")
 
 
+def run_quiz(s: Services, song_id: str, show_answers: bool) -> int:
+    song = s.db.get(song_id)
+    if not song.lyrics:
+        print("This song has no lyrics yet.")
+        return 1
+    if not song.quiz:
+        t = time.monotonic()
+        song.quiz = s.pipeline.write_quiz(song)
+        s.db.save(song)
+        print(f"(quiz written in {time.monotonic() - t:.0f} s)")
+    answers: dict[str, int] = {}
+    for q in song.quiz:
+        print(f"\n{q.id} [{q.kind}, {q.fact_id}] {q.prompt}")
+        for i, o in enumerate(q.options):
+            mark = "  <- answer" if show_answers and i == q.answer_index else ""
+            print(f"   {'ABCD'[i]}) {o}{mark}")
+        if show_answers:
+            print(f"   why: {q.explanation}")
+            continue
+        while True:
+            choice = input("your answer (A-D): ").strip().upper()
+            if choice in ("A", "B", "C", "D"):
+                answers[q.id] = "ABCD".index(choice)
+                break
+    if show_answers:
+        return 0
+    result = score(song.id, song.quiz, song.facts, QuizSubmission(answers=answers))
+    song.quiz_results.append(result)
+    s.db.save(song)
+    print(f"\nRemembering the song: {result.blank_score.correct}/{result.blank_score.total}")
+    print(f"Understanding:        {result.understanding_score.correct}/{result.understanding_score.total}")
+    for r in result.results:
+        if not r.correct:
+            print(f" missed {r.id}: answer was {r.options[r.answer_index]!r}. {r.explanation}")
+    for f in result.missed_facts:
+        print(f" review {f.id}: {f.statement}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="mindbeat")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -56,17 +98,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--level", choices=[l.value for l in Level], default="beginner")
     p = sub.add_parser("show")
     p.add_argument("song_id")
+    p = sub.add_parser("quiz")
+    p.add_argument("song_id")
+    p.add_argument("--answers", action="store_true", help="print the quiz with answers instead of taking it")
     args = ap.parse_args(argv)
 
     s = Services(load_settings(), start_jobs=False)
     if args.cmd == "health":
         return 0 if print_health(s) else 1
+    if args.cmd == "quiz":
+        return run_quiz(s, args.song_id, args.answers)
     if args.cmd == "show":
         print_song(s.db.get(args.song_id))
         return 0
     song = s.pipeline.create(SongCreate(concept=args.concept, genre=args.genre, level=args.level))
     t = time.monotonic()
-    song = s.pipeline.run_text(song.id)
+    song = s.pipeline.run(song.id)
     print_song(song)
     print(f"\n({time.monotonic() - t:.0f} s)")
     return 0 if song.status == Status.ready_for_review else 1

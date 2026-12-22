@@ -5,6 +5,7 @@
     uv run python -m app.cli show <song_id>
     uv run python -m app.cli quiz <song_id>            # write the quiz (if needed), then take it
     uv run python -m app.cli quiz <song_id> --answers  # print it with answers instead
+    uv run python -m app.cli quiz <song_id> --new      # write a fresh quiz first
 """
 from __future__ import annotations
 
@@ -49,12 +50,12 @@ def print_song(song: Song) -> None:
         print(f"warning: {w}")
 
 
-def run_quiz(s: Services, song_id: str, show_answers: bool) -> int:
+def run_quiz(s: Services, song_id: str, show_answers: bool, new: bool = False) -> int:
     song = s.db.get(song_id)
     if not song.lyrics:
         print("This song has no lyrics yet.")
         return 1
-    if not song.quiz:
+    if new or not song.quiz:
         t = time.monotonic()
         song.quiz = s.pipeline.write_quiz(song)
         s.db.save(song)
@@ -101,13 +102,14 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("quiz")
     p.add_argument("song_id")
     p.add_argument("--answers", action="store_true", help="print the quiz with answers instead of taking it")
+    p.add_argument("--new", action="store_true", help="write a new quiz even if the song has one")
     args = ap.parse_args(argv)
 
     s = Services(load_settings(), start_jobs=False)
     if args.cmd == "health":
         return 0 if print_health(s) else 1
     if args.cmd == "quiz":
-        return run_quiz(s, args.song_id, args.answers)
+        return run_quiz(s, args.song_id, args.answers, args.new)
     if args.cmd == "show":
         print_song(s.db.get(args.song_id))
         return 0

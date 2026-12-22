@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .schemas import Fact, Lyrics
+from .schemas import Fact, Lyrics, QuizDraft
 
 _VOWEL_GROUPS = re.compile(r"[aeiouy]+")
 
@@ -64,3 +64,59 @@ def lyric_warnings(lyrics: Lyrics, song_seconds: int = 60) -> list[str]:
     if long_lines:
         warnings.append(f"{len(long_lines)} line(s) may be too long to sing clearly: {long_lines[0]!r}")
     return warnings
+
+
+# ---------------------------------------------------------------- quiz
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s']", " ", text.lower())).strip()
+
+
+def find_term(term: str, line: str) -> re.Match[str] | None:
+    """Whole-word, case-insensitive match of `term` inside `line`."""
+    return re.search(rf"(?<!\w){re.escape(term.strip())}(?!\w)", line, flags=re.I)
+
+
+def matching_lyric_line(candidate: str, lyrics: Lyrics) -> str | None:
+    """The display text of the lyric line `candidate` copies (ignoring case and punctuation)."""
+    want = _norm(candidate)
+    for line in lyrics.lines():
+        if want in (_norm(line.display), _norm(line.sung)):
+            return line.display
+    return None
+
+
+def _option_errors(label: str, options: list[str], answer: str) -> list[str]:
+    errors = []
+    normed = [_norm(o) for o in options]
+    if len(set(normed)) != len(normed):
+        errors.append(f"{label}: options must all be different, got {options}")
+    if _norm(answer) not in normed:
+        errors.append(f"{label}: the answer {answer!r} must be exactly one of the options {options}")
+    elif normed.count(_norm(answer)) > 1:
+        errors.append(f"{label}: the answer appears more than once in the options")
+    return errors
+
+
+def quiz_errors(facts: list[Fact], lyrics: Lyrics, draft: QuizDraft) -> list[str]:
+    errors: list[str] = []
+    ids = {f.id for f in facts}
+    for kind, items in (("blank", draft.blanks), ("understanding", draft.understanding)):
+        used = [q.fact_id for q in items]
+        if len(set(used)) != len(used):
+            errors.append(f"each {kind} question must test a different fact, got {used}")
+        for n, q in enumerate(items, 1):
+            label = f"{kind} question {n}"
+            if q.fact_id not in ids:
+                errors.append(f"{label}: unknown fact_id {q.fact_id!r}; valid ids are {sorted(ids)}")
+            errors += _option_errors(label, q.options, q.answer)
+    for n, b in enumerate(draft.blanks, 1):
+        label = f"blank question {n}"
+        line = matching_lyric_line(b.lyric_line, lyrics)
+        if line is None:
+            errors.append(f"{label}: lyric_line {b.lyric_line!r} is not a line of the song; copy one exactly")
+        elif not find_term(b.answer, line):
+            errors.append(f"{label}: the blanked answer {b.answer!r} does not appear in the line {line!r}")
+        elif len(line.split()) - len(b.answer.split()) < 2:
+            errors.append(f"{label}: blanking {b.answer!r} leaves too little of the line to recall it from")
+    return errors

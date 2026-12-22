@@ -1,0 +1,111 @@
+# MindBeat
+
+MindBeat turns a science concept into a short sung song, then quizzes the learner on it.
+Type a topic, pick a style (pop, rap, rock, lullaby, jazz) and a level, and MindBeat:
+
+1. writes a short fact sheet,
+2. writes original lyrics built only from those facts,
+3. lets the learner check and edit both,
+4. sings the lyrics,
+5. plays the song with the lyrics highlighted line by line,
+6. quizzes the learner with fill-in-the-blank and understanding questions, scored separately,
+7. shows the facts to review.
+
+Factual accuracy and later recall matter more than musical polish. Facts are AI-generated, so the
+review step stays in the flow and the app asks learners to check them against their course material.
+
+Everything runs locally and free: no cloud APIs, keys, accounts or telemetry.
+
+## How it works
+
+| Job | Model | Runs as |
+|---|---|---|
+| Facts, lyrics, quiz | Qwen4-35B-A3B (any OpenAI-compatible or Ollama model works) | llama.cpp `llama-server` on :8080, or Ollama |
+| Singing and music | ACE-Step 1.5 turbo | its own API server on :8001 |
+
+The two models do not fit in memory together, so stages run in sequence and the language model is
+unloaded before music generation. Every LLM answer is constrained to a JSON schema, validated with
+Pydantic and checked in code (every fact taught by a lyric line, blanked words really in the song,
+four unique options with the answer among them, valid fact ids); failures go back to the model up
+to twice with the error.
+
+```
+backend/    FastAPI + Pydantic + SQLite (app/), prompts in app/prompts/, pytest tests
+frontend/   React + TypeScript + Vite, plain CSS, Vitest tests
+legacy/     the 2021 Studio&Play prototype
+data/       generated audio and the SQLite database (not committed)
+```
+
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/), Node 20+, and a local LLM server.
+
+```bash
+cp .env.example .env        # then set LLM_API / LLM_BASE_URL / LLM_MODEL for your server
+```
+
+Start each of these in its own terminal, from the repository root:
+
+```bash
+# 1. The language model, e.g. llama.cpp (--sleep-idle-seconds lets MindBeat free its memory before music)
+llama-server -m <model.gguf> --port 8080 -c 8192 --sleep-idle-seconds 20
+
+# 2. The backend
+cd backend && uv sync && uv run uvicorn app.main:app --reload --port 8000
+
+# 3. The frontend, then open http://localhost:5173
+cd frontend && npm install && npm run dev
+```
+
+With `MUSIC_BACKEND=mock` in `.env` the app plays a placeholder tone instead of a song, which is
+enough to try the whole flow. For real singing, set up ACE-Step beside this repository:
+
+```bash
+git clone https://github.com/ACE-Step/ACE-Step-1.5.git ../ACE-Step-1.5
+cd ../ACE-Step-1.5 && uv sync && ./start_api_server_macos.sh   # other OS: uv run acestep-api
+```
+
+Command-line driver (from `backend/`):
+
+```bash
+uv run python -m app.cli health
+uv run python -m app.cli song "how photosynthesis works" --genre pop --level beginner
+uv run python -m app.cli quiz <song_id>
+```
+
+Tests need no GPU or live model: `cd backend && uv run pytest` and `cd frontend && npm test`.
+Live tests against the real LLM: `uv run pytest -m live`.
+
+## Status
+
+- [x] 1. Text: health check, facts, lyrics, validation, CLI
+- [x] 2. Quiz: generation, scoring, tests
+- [x] 3. UI: create, song and quiz screens (mock music)
+- [ ] 4. Real music: ACE-Step client, LLM unloading, playback
+- [ ] 5. Progress: history, missed facts, re-sing in another genre, review reminders
+
+# Legacy
+
+MindBeat grew out of Studio&Play, a 2021 project. Its code is in [`legacy/`](legacy/). The original README follows.
+
+## Studio&Play
+
+I'm working on a project title Studio&Play, which explores how artificial intelligence can serve as a tool to support us in the field of education. 
+
+Studio&Play is a natural language processing (NLP) model that transforms study notes into lyrics of a song. It's meant to help the user make study notes easier to remember through mnemonics, thus boosting memory recall performance. 
+
+The project is in its planning and developing stage:
+
+### 1. "Translating" study notes into song lyrics
+I first want to decide which model architecture to use. I'm considering a long-short term memory seq2seq model, or the transformer architecture. If it's the former, I'll employ the code that's offered by Coursera's course on sequence models as part of the deep learning specialization by Prof. Andrew Ng. If it's the latter I plan to work on the template code for the transformer implementation available at http://nlp.seas.harvard.edu/2018/04/03/attention.html. 
+
+#### 1.1 Training data
+The training dataset is made up by me. It contains study notes for certain subject like Chemistry, and song lyrics belonging to a song adapted to some study notes that can be found at YouTube. They're separated by a ;
+
+### 2. Melody composition out of the song lyrics
+After the song lyrics are obtained, I want to pass it through a model discussed at https://deepai.org/publication/neural-melody-composition-from-lyrics or https://www.researchgate.net/publication/336022287_Komposer-Automated_Musical_Note_Generation_based_on_Lyrics_with_Recurrent_Neural_Networks to generate a melody out of them. 
+
+The idea is that the model is multi-lingual, and can work for study notes that are in Chinese, Spanish and English. 
+
+My project is open to be used for educational purposes, either by teachers of students, in order to make education more interactive and joyful. 
+

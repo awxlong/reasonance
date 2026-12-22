@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import httpx
 
+from pathlib import Path
+
 from ..schemas import ServiceHealth
-from .base import MusicBackend
+from .base import MusicBackend, MusicError, SongRequest
 
 START_HINT = "cd ../ACE-Step-1.5 && ACESTEP_NO_INIT=true ./start_api_server_macos.sh   (other OS: uv run acestep-api)"
 
@@ -25,3 +27,6 @@ class AceStepMusic(MusicBackend):
         except (httpx.HTTPError, ValueError) as e:
             return ServiceHealth(ok=False, name=name, detail=f"not reachable ({type(e).__name__})",
                                  start_hint=START_HINT)
+
+    def compose(self, req: SongRequest, out_dir: Path) -> Path:
+        raise MusicError("The ACE-Step client is not built yet (milestone 4). Set MUSIC_BACKEND=mock for now.")

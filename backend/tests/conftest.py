@@ -48,6 +48,35 @@ LYRICS = {
 }
 
 
+def blank(fact_id: str, lyric_line: str, answer: str, options: list[str]) -> dict[str, Any]:
+    return {"fact_id": fact_id, "lyric_line": lyric_line, "answer": answer, "options": options,
+            "explanation": f"The song says {answer} in this line."}
+
+
+def understand(fact_id: str, question: str, answer: str, options: list[str]) -> dict[str, Any]:
+    return {"fact_id": fact_id, "question": question, "answer": answer, "options": options,
+            "explanation": "That follows from the fact."}
+
+
+QUIZ = {
+    "blanks": [
+        blank("f2", "Chlorophyll is green and bright", "Chlorophyll", ["Chlorophyll", "Glucose", "Xylem", "Starch"]),
+        blank("f4", "Roots drink water through and through", "water", ["water", "oxygen", "sugar", "light"]),
+        blank("f1", "Photosynthesis, plants make food", "Photosynthesis",
+              ["Photosynthesis", "Respiration", "Digestion", "Evaporation"]),
+    ],
+    "understanding": [
+        understand("f1", "A plant is kept in a dark cupboard for weeks. Why does it struggle?",
+                   "It cannot make food without light", ["It cannot make food without light", "It gets too cold",
+                                                          "It has too much oxygen", "Its roots dry out at once"]),
+        understand("f5", "Pondweed in sunlight gives off bubbles. Which gas is it?", "oxygen",
+                   ["oxygen", "carbon dioxide", "nitrogen", "hydrogen"]),
+        understand("f3", "A leaf is coated in petroleum jelly. Which gas can no longer get in?", "carbon dioxide",
+                   ["carbon dioxide", "oxygen", "nitrogen", "helium"]),
+    ],
+}
+
+
 class FakeLLM(LLMClient):
     """Returns scripted replies in order and records every request."""
 
@@ -55,11 +84,16 @@ class FakeLLM(LLMClient):
         super().__init__(settings or Settings())
         self.replies = list(replies)
         self.calls: list[list[dict[str, str]]] = []
+        self.unloads = 0
 
     def chat_json(self, messages: list[dict[str, str]], schema: dict) -> str:
         self.calls.append([dict(m) for m in messages])
         reply = self.replies.pop(0)
         return reply if isinstance(reply, str) else json.dumps(reply)
+
+    def unload(self, sleep=None) -> str:  # type: ignore[override]
+        self.unloads += 1
+        return "unloaded (fake)"
 
     def health(self):  # type: ignore[override]
         from app.schemas import ServiceHealth
@@ -77,7 +111,7 @@ def make_client(settings: Settings):
 
     def make(replies: list[Any]) -> tuple[TestClient, FakeLLM]:
         llm = FakeLLM(replies, settings)
-        services = Services(settings, llm=llm, music=MockMusic(), start_jobs=False)
+        services = Services(settings, llm=llm, music=MockMusic(seconds=1), start_jobs=False)
         return TestClient(create_app(services)), llm
 
     return make

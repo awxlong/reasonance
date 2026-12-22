@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
 
 
 class Genre(StrEnum):
@@ -117,6 +117,87 @@ class Lyrics(BaseModel):
         return self._text("display")
 
 
+# ---------------------------------------------------------------- quiz (LLM output)
+
+Options = Field(min_length=4, max_length=4, description="Exactly four options; one is the answer, three plausible distractors of the same kind")
+
+
+class BlankDraft(BaseModel):
+    fact_id: str
+    lyric_line: str = Field(description="One lyric line copied exactly, display version")
+    answer: str = Field(min_length=1, max_length=40, description="The word or short phrase from lyric_line to blank out")
+    options: list[str] = Options
+    explanation: str = Field(min_length=10, max_length=240, description="One sentence")
+
+
+class UnderstandingDraft(BaseModel):
+    fact_id: str
+    question: str = Field(min_length=10, max_length=300, description="Applies the fact to a new situation not in the song")
+    answer: str = Field(min_length=1, max_length=120)
+    options: list[str] = Options
+    explanation: str = Field(min_length=10, max_length=240, description="One sentence")
+
+
+class QuizDraft(BaseModel):
+    blanks: list[BlankDraft] = Field(min_length=3, max_length=3)
+    understanding: list[UnderstandingDraft] = Field(min_length=3, max_length=3)
+
+
+# ---------------------------------------------------------------- quiz (stored and served)
+
+class QuestionKind(StrEnum):
+    blank = "blank"
+    understanding = "understanding"
+
+
+class QuestionPublic(BaseModel):
+    id: str
+    kind: QuestionKind
+    fact_id: str
+    prompt: str
+    options: list[str]
+
+
+class Question(QuestionPublic):
+    answer_index: int
+    explanation: str
+
+
+class QuizPublic(BaseModel):
+    song_id: str
+    questions: list[QuestionPublic]
+
+
+class QuizSubmission(BaseModel):
+    answers: dict[str, int] = Field(description="question id -> chosen option index (0-3)")
+
+
+class Score(BaseModel):
+    correct: int
+    total: int
+
+
+class QuestionResult(BaseModel):
+    id: str
+    kind: QuestionKind
+    fact_id: str
+    prompt: str
+    options: list[str]
+    chosen_index: int | None
+    answer_index: int
+    correct: bool
+    explanation: str
+
+
+class QuizResult(BaseModel):
+    song_id: str
+    blank_score: Score
+    understanding_score: Score
+    results: list[QuestionResult]
+    missed_facts: list[Fact]
+    submitted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 # ---------------------------------------------------------------- songs
 
 class SongCreate(BaseModel):
@@ -162,6 +243,20 @@ class Song(BaseModel):
     error: str | None = None
     failed_stage: Status | None = None
     rejected: Literal["not_real", "too_broad", "not_science"] | None = None
+    quiz: list[Question] = []
+    quiz_results: list[QuizResult] = []
+    audio_file: str | None = None
+    audio_note: str | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def audio_url(self) -> str | None:
+        return f"/api/audio/{self.audio_file}" if self.audio_file else None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def has_quiz(self) -> bool:
+        return bool(self.quiz)
 
 
 class ServiceHealth(BaseModel):

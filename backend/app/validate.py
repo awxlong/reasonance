@@ -1,0 +1,66 @@
+"""Structural checks done in code.
+
+They catch structural mistakes (a fact no lyric teaches, an unknown fact id, a blanked
+word that is not in the song), not false science. `errors` are fed back to the LLM for a
+retry; `warnings` are shown to the learner but do not block.
+"""
+from __future__ import annotations
+
+import re
+
+from .schemas import Fact, Lyrics
+
+_VOWEL_GROUPS = re.compile(r"[aeiouy]+")
+
+
+def syllables(word: str) -> int:
+    """Rough English syllable count; good enough for line length and timing estimates."""
+    w = re.sub(r"[^a-z]", "", word.lower())
+    if not w:
+        return 0
+    if len(w) <= 3:
+        return 1
+    w = re.sub(r"(?:[^laeiouy]es|[^laeiouy]ed|[^laeiouy]e)$", "", w)
+    w = re.sub(r"^y", "", w)
+    return max(1, len(_VOWEL_GROUPS.findall(w)))
+
+
+def line_syllables(line: str) -> int:
+    return sum(syllables(w) for w in re.findall(r"[A-Za-z']+", line))
+
+
+def lyric_errors(facts: list[Fact], main_fact_id: str | None, lyrics: Lyrics) -> list[str]:
+    errors: list[str] = []
+    ids = {f.id for f in facts}
+    covered: set[str] = set()
+    for section in lyrics.sections:
+        for line in section.lines:
+            unknown = [i for i in line.fact_ids if i not in ids]
+            if unknown:
+                errors.append(f"line {line.sung!r} cites unknown fact ids {unknown}; valid ids are {sorted(ids)}")
+            covered.update(i for i in line.fact_ids if i in ids)
+            if re.search(r"\d", line.sung):
+                errors.append(f"sung line {line.sung!r} contains digits; spell numbers and formulas as sung "
+                              "(digits are fine in 'display')")
+    missing = [f.id for f in facts if f.id not in covered]
+    if missing:
+        errors.append(f"facts {missing} are not taught by any line; every fact needs at least one line "
+                      "whose fact_ids include it")
+    choruses = [s for s in lyrics.sections if s.tag == "Chorus"]
+    if not choruses:
+        errors.append("there is no [Chorus] section")
+    elif main_fact_id and not any(main_fact_id in l.fact_ids for s in choruses for l in s.lines):
+        errors.append(f"the chorus must teach the main fact {main_fact_id}")
+    return errors
+
+
+def lyric_warnings(lyrics: Lyrics, song_seconds: int = 60) -> list[str]:
+    warnings: list[str] = []
+    lines = lyrics.lines()
+    target = (round(song_seconds * 0.2), round(song_seconds * 0.27))  # 12-16 lines for 60 s
+    if not target[0] - 2 <= len(lines) <= target[1] + 2:
+        warnings.append(f"{len(lines)} lines; about {target[0]}-{target[1]} fit a {song_seconds}-second song")
+    long_lines = [l.sung for l in lines if line_syllables(l.sung) > 13]
+    if long_lines:
+        warnings.append(f"{len(long_lines)} line(s) may be too long to sing clearly: {long_lines[0]!r}")
+    return warnings

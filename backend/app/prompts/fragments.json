@@ -1,0 +1,13 @@
+{
+  "level_rule": {
+    "beginner": "for a curious 10-14 year old meeting the topic for the first time. Plain words; name a technical term only when the topic depends on it, and explain it in the same sentence.",
+    "intermediate": "for a 15-18 year old or adult who knows the basics. Use the correct scientific terms, names and quantities that a school exam would expect."
+  },
+  "genre_rule": {
+    "rap": "Rhythmic, punchy lines with internal rhyme; the beat carries the words.",
+    "pop": "Bright and upbeat with a simple, repeatable hook.",
+    "rock": "Energetic, direct lines with a chant-along chorus.",
+    "lullaby": "Gentle, slow and soothing, with soft repeating phrases.",
+    "jazz": "Relaxed and playful, with a swinging conversational feel."
+  }
+}

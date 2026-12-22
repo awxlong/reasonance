@@ -72,7 +72,9 @@ def test_build_quiz_makes_blank_from_the_real_line_and_shuffles():
     assert [q.id for q in questions] == ["q1", "q2", "q3", "q4", "q5", "q6"]
     assert [q.kind for q in questions] == ["blank"] * 3 + ["understanding"] * 3
     q2 = questions[1]
-    assert f"Roots drink {BLANK} through and through" in q2.prompt and "water" not in q2.prompt
+    assert q2.prompt.endswith(f"\u201cLeaves breathe in CO2 / Roots drink {BLANK} through and through\u201d")
+    assert "water" not in q2.prompt
+    assert questions[0].prompt.endswith(f"\u201c{BLANK} is green and bright\u201d")  # first line: no context
     assert q2.options[q2.answer_index] == "water"
     # the draft always lists the answer first; after shuffling it must not always be first
     assert {q.answer_index for q in questions} != {0}
@@ -103,3 +105,15 @@ def test_out_of_range_choice_counts_as_unanswered():
     questions = build_quiz(QuizDraft.model_validate(QUIZ), LY, seed="s1")
     r = score("s1", questions, FACT_LIST, QuizSubmission(answers={"q1": 7}))
     assert r.results[0].chosen_index is None
+
+
+def test_blanks_that_read_the_same_are_rejected():
+    ly = copy.deepcopy(LYRICS)
+    ly["sections"][0]["lines"][0] = {"sung": "That is called chlorophyll", "display": "That is called chlorophyll", "fact_ids": ["f2"]}
+    ly["sections"][0]["lines"][3] = {"sung": "That is called water", "display": "That is called water", "fact_ids": ["f4"]}
+    q = copy.deepcopy(QUIZ)
+    q["blanks"][0].update(lyric_line="That is called chlorophyll", answer="chlorophyll",
+                          options=["chlorophyll", "glucose", "xylem", "starch"])
+    q["blanks"][1].update(lyric_line="That is called water", answer="water")
+    errs = quiz_errors(FACT_LIST, Lyrics.model_validate(ly), QuizDraft.model_validate(q))
+    assert any("reads the same as blank question 1" in e for e in errs)

@@ -77,13 +77,21 @@ def find_term(term: str, line: str) -> re.Match[str] | None:
     return re.search(rf"(?<!\w){re.escape(term.strip())}(?!\w)", line, flags=re.I)
 
 
+def locate_lyric_line(candidate: str, lyrics: Lyrics) -> tuple[str, str | None] | None:
+    """(display text, previous line in the same section or None) of the first lyric line
+    `candidate` copies, ignoring case and punctuation."""
+    want = _norm(candidate)
+    for section in lyrics.sections:
+        for i, line in enumerate(section.lines):
+            if want in (_norm(line.display), _norm(line.sung)):
+                return line.display, section.lines[i - 1].display if i > 0 else None
+    return None
+
+
 def matching_lyric_line(candidate: str, lyrics: Lyrics) -> str | None:
     """The display text of the lyric line `candidate` copies (ignoring case and punctuation)."""
-    want = _norm(candidate)
-    for line in lyrics.lines():
-        if want in (_norm(line.display), _norm(line.sung)):
-            return line.display
-    return None
+    found = locate_lyric_line(candidate, lyrics)
+    return found[0] if found else None
 
 
 def _option_errors(label: str, options: list[str], answer: str) -> list[str]:
@@ -110,9 +118,17 @@ def quiz_errors(facts: list[Fact], lyrics: Lyrics, draft: QuizDraft) -> list[str
             if q.fact_id not in ids:
                 errors.append(f"{label}: unknown fact_id {q.fact_id!r}; valid ids are {sorted(ids)}")
             errors += _option_errors(label, q.options, q.answer)
+    blanked_seen: dict[str, int] = {}
     for n, b in enumerate(draft.blanks, 1):
         label = f"blank question {n}"
         line = matching_lyric_line(b.lyric_line, lyrics)
+        m = find_term(b.answer, line) if line else None
+        if line and m:
+            blanked = _norm(line[:m.start()] + " ___ " + line[m.end():])
+            if blanked in blanked_seen:
+                errors.append(f"{label}: with its word blanked it reads the same as blank question "
+                              f"{blanked_seen[blanked]}, so the learner cannot tell them apart; pick a different line")
+            blanked_seen.setdefault(blanked, n)
         if line is None:
             errors.append(f"{label}: lyric_line {b.lyric_line!r} is not a line of the song; copy one exactly")
         elif not find_term(b.answer, line):

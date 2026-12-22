@@ -5,7 +5,7 @@ import random
 
 from .schemas import (Fact, Lyrics, Question, QuestionKind, QuestionPublic, QuestionResult, QuizDraft, QuizPublic,
                       QuizResult, QuizSubmission, Score)
-from .validate import _norm, find_term, matching_lyric_line
+from .validate import _norm, find_term, locate_lyric_line
 
 BLANK = "_____"
 
@@ -22,9 +22,11 @@ def build_quiz(draft: QuizDraft, lyrics: Lyrics, seed: str) -> list[Question]:
     rng = random.Random(seed)
     questions: list[Question] = []
     for b in draft.blanks:
-        line = matching_lyric_line(b.lyric_line, lyrics) or b.lyric_line
+        line, before = locate_lyric_line(b.lyric_line, lyrics) or (b.lyric_line, None)
         m = find_term(b.answer, line)
         prompt = line[:m.start()] + BLANK + line[m.end():] if m else line
+        if before:  # the line before gives context, so similar lines ("That is called ___") stay distinct
+            prompt = f"{before} / {prompt}"
         options, idx = _shuffle(b.options, b.answer, rng)
         questions.append(Question(id=f"q{len(questions) + 1}", kind=QuestionKind.blank, fact_id=b.fact_id,
                                   prompt=f"Fill in the missing word from the song: \u201c{prompt}\u201d",

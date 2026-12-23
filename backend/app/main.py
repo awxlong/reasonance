@@ -27,8 +27,11 @@ class Services:
         self.settings = settings
         self.db = DB(settings.db_path)
         self.llm = llm or LLMClient(settings)
-        self.music = music or (MockMusic() if settings.music_backend == "mock"
-                               else AceStepMusic(settings.acestep_base_url))
+        self.music = music or (MockMusic() if settings.music_backend == "mock" else AceStepMusic(
+            settings.acestep_base_url, managed=settings.acestep_managed, acestep_dir=settings.acestep_dir,
+            lm_model=settings.acestep_lm_model, thinking=settings.acestep_thinking,
+            startup_timeout=settings.acestep_startup_timeout, generate_timeout=settings.acestep_generate_timeout,
+            log_path=settings.data_dir / "acestep.log"))
         self.pipeline = Pipeline(self.db, self.llm, self.music, settings.audio_dir, settings.song_seconds)
         self.start_jobs = start_jobs
 

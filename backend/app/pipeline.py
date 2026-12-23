@@ -88,6 +88,8 @@ class Pipeline:
         seed = random.randint(1, 2**31 - 1)
         path = self.music.compose(SongRequest(song_id=song.id, lyrics=song.lyrics.sung_text(), genre=song.genre,
                                               seconds=self.song_seconds, seed=seed), self.audio_dir)
+        if self.music.last_note:
+            song.audio_note = " ".join(filter(None, [song.audio_note, self.music.last_note]))
         return path.name
 
     def _run_stage(self, song: Song, stage: Status) -> None:

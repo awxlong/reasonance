@@ -24,6 +24,7 @@ class SongRequest:
 class MusicBackend(ABC):
     name: str
     needs_memory: bool = True  # True: unload the LLM before composing
+    last_note: str = ""        # a short note about the last compose, shown with the song
 
     @abstractmethod
     def health(self) -> ServiceHealth: ...

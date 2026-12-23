@@ -34,6 +34,14 @@ class Settings:
     llm_temperature: float = 0.3
     llm_timeout: float = 300.0
     acestep_base_url: str = "http://localhost:8001"
+    # managed: MindBeat starts the ACE-Step server for each song and stops it afterwards,
+    # because ACE-Step keeps its models (about 20 GB on Apple Silicon) in memory until it exits.
+    acestep_managed: bool = True
+    acestep_dir: Path = field(default_factory=lambda: REPO_ROOT.parent / "ACE-Step-1.5")
+    acestep_lm_model: str = "acestep-5Hz-lm-1.7B"   # planner LM; empty: none (then thinking is off)
+    acestep_thinking: bool = True
+    acestep_startup_timeout: float = 300.0
+    acestep_generate_timeout: float = 900.0
     music_backend: Literal["acestep", "mock"] = "acestep"
     song_seconds: int = 60
     data_dir: Path = field(default_factory=lambda: REPO_ROOT / "data")
@@ -53,9 +61,12 @@ def load_settings(env_file: Path | None = None) -> Settings:
     def get(key: str, default: str) -> str:
         return os.environ.get(key, file_values.get(key, default))
 
-    data_dir = Path(os.path.expanduser(get("DATA_DIR", "./data")))
-    if not data_dir.is_absolute():
-        data_dir = (REPO_ROOT / data_dir).resolve()
+    def path(key: str, default: str) -> Path:
+        p = Path(os.path.expanduser(get(key, default)))
+        return p if p.is_absolute() else (REPO_ROOT / p).resolve()
+
+    def flag(key: str, default: str) -> bool:
+        return get(key, default).strip().lower() in ("1", "true", "yes", "on")
 
     api = get("LLM_API", "openai")
     default_url = "http://localhost:11434" if api == "ollama" else "http://127.0.0.1:8080"
@@ -69,7 +80,13 @@ def load_settings(env_file: Path | None = None) -> Settings:
         llm_temperature=float(get("LLM_TEMPERATURE", "0.3")),
         llm_timeout=float(get("LLM_TIMEOUT", "300")),
         acestep_base_url=get("ACESTEP_BASE_URL", "http://localhost:8001").rstrip("/"),
+        acestep_managed=flag("ACESTEP_MANAGED", "true"),
+        acestep_dir=path("ACESTEP_DIR", "../ACE-Step-1.5"),
+        acestep_lm_model=get("ACESTEP_LM_MODEL", "acestep-5Hz-lm-1.7B"),
+        acestep_thinking=flag("ACESTEP_THINKING", "true"),
+        acestep_startup_timeout=float(get("ACESTEP_STARTUP_TIMEOUT", "300")),
+        acestep_generate_timeout=float(get("ACESTEP_GENERATE_TIMEOUT", "900")),
         music_backend=get("MUSIC_BACKEND", "acestep"),  # type: ignore[arg-type]
         song_seconds=int(get("SONG_SECONDS", "60")),
-        data_dir=data_dir,
+        data_dir=path("DATA_DIR", "./data"),
     )

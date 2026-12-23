@@ -21,7 +21,7 @@ Everything runs locally and free: no cloud APIs, keys, accounts or telemetry.
 | Job | Model | Runs as |
 |---|---|---|
 | Facts, lyrics, quiz | Qwen4-35B-A3B (any OpenAI-compatible or Ollama model works) | llama.cpp `llama-server` on :8080, or Ollama |
-| Singing and music | ACE-Step 1.5 turbo | its own API server on :8001 |
+| Singing and music | ACE-Step 1.5 turbo with its 1.7B planner | its own API server on :8001, started per song |
 
 The two models do not fit in memory together, so stages run in sequence and the language model is
 unloaded before music generation. Every LLM answer is constrained to a JSON schema, validated with
@@ -57,13 +57,18 @@ cd backend && uv sync && uv run uvicorn app.main:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-With `MUSIC_BACKEND=mock` in `.env` the app plays a placeholder tone instead of a song, which is
-enough to try the whole flow. For real singing, set up ACE-Step beside this repository:
+For real singing, install ACE-Step beside this repository (once):
 
 ```bash
 git clone https://github.com/ACE-Step/ACE-Step-1.5.git ../ACE-Step-1.5
-cd ../ACE-Step-1.5 && uv sync && ./start_api_server_macos.sh   # other OS: uv run acestep-api
+cd ../ACE-Step-1.5 && uv sync && uv run acestep-download
 ```
+
+You do not need to start it. With `ACESTEP_MANAGED=true` (the default) MindBeat starts the ACE-Step
+server for each song and stops it afterwards, because ACE-Step keeps its models (about 20 GB on
+Apple Silicon) in memory until it exits. A song takes about two minutes on an M3 Max: the language
+model goes to sleep, ACE-Step starts and loads, sings for about 30 seconds of compute, and stops.
+With `MUSIC_BACKEND=mock` the app plays a placeholder tone instead, which is enough to try the flow.
 
 Command-line driver (from `backend/`):
 
@@ -81,7 +86,7 @@ Live tests against the real LLM: `uv run pytest -m live`.
 - [x] 1. Text: health check, facts, lyrics, validation, CLI
 - [x] 2. Quiz: generation, scoring, tests
 - [x] 3. UI: create, song and quiz screens (mock music)
-- [ ] 4. Real music: ACE-Step client, LLM unloading, playback
+- [x] 4. Real music: ACE-Step client, LLM unloading, playback
 - [ ] 5. Progress: history, missed facts, re-sing in another genre, review reminders
 
 # Legacy

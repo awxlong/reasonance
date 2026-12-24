@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Concept A, one colour: inherits CSS color via currentColor; note and folds are cut-outs -->
+  <defs>
+    
+    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <g fill="#000" transform="translate(256 232) scale(0.9) translate(-256 -250)"><ellipse cx="215" cy="330" rx="62" ry="46" transform="rotate(-22 215 330)"/><rect x="250" y="120" width="26" height="205"/><path d="M264 120 L276 120 C290 175 360 185 362 255 C363 285 350 305 338 318 C348 290 345 240 276 215 L264 213 Z"/></g>
+      <g fill="none" stroke="#000" stroke-width="18" stroke-linecap="round"><path d="M62 232 C98 240 118 214 136 190 C150 172 168 166 190 172"/><path d="M380 106 C372 132 384 152 406 162 C424 170 432 190 428 214"/><path d="M396 318 C372 314 352 324 338 344"/></g>
+    </mask>
+  </defs>
+  <g transform="translate(0 -6)">
+    <path d="M140 352 C88 340 56 296 62 240 C66 184 100 144 152 132 C182 96 232 84 262 94 C298 72 348 76 380 106 C428 116 464 164 458 218 C458 246 454 262 446 278 C436 298 418 312 396 318 C420 336 418 378 382 386 C360 391 340 384 326 372 C322 394 326 414 338 428 C346 440 334 452 318 444 C300 432 296 404 290 382 C250 392 200 388 170 372 C158 366 148 360 140 352 Z" fill="currentColor" mask="url(#m)"/>
+  </g>
+</svg>

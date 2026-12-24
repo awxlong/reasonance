@@ -87,10 +87,7 @@ a { color: var(--accent); }
   display: flex; align-items: center; gap: 0.5rem;
   font-weight: 750; font-size: 1.25rem; color: var(--text); text-decoration: none;
 }
-.brand-mark {
-  width: 2rem; height: 2rem; border-radius: 10px; background: var(--accent); color: var(--on-accent);
-  display: grid; place-items: center; font-size: 1.1rem;
-}
+.brand-mark { width: 2.4rem; height: 2.4rem; display: block; }
 main { max-width: 960px; margin: 0 auto; padding: 0 1.25rem 4rem; }
 
 .card {

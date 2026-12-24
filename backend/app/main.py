@@ -48,7 +48,7 @@ def default_services() -> Services:
 
 
 def create_app(services: Services | None = None) -> FastAPI:
-    app = FastAPI(title="MindBeat")
+    app = FastAPI(title="Reasonance")
 
     def svc() -> Services:
         return services or default_services()
@@ -62,7 +62,7 @@ def create_app(services: Services | None = None) -> FastAPI:
     @app.get("/api/health", response_model=Health)
     def health() -> Health:
         s = svc()
-        return Health(app=ServiceHealth(ok=True, name="MindBeat", detail="running"),
+        return Health(app=ServiceHealth(ok=True, name="Reasonance", detail="running"),
                       llm=s.llm.health(), music=s.music.health())
 
     @app.post("/api/songs", response_model=SongCreated, status_code=201)

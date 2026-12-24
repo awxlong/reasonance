@@ -1,7 +1,7 @@
-# MindBeat
+# Reasonance
 
-MindBeat turns a science concept into a short sung song, then quizzes the learner on it.
-Type a topic, pick a style (pop, rap, rock, lullaby, jazz) and a level, and MindBeat:
+Reasonance turns a science concept into a short sung song, then quizzes the learner on it.
+Type a topic, pick a style (pop, rap, rock, lullaby, jazz) and a level, and Reasonance:
 
 1. writes a short fact sheet,
 2. writes original lyrics built only from those facts,
@@ -47,7 +47,7 @@ cp .env.example .env        # then set LLM_API / LLM_BASE_URL / LLM_MODEL for yo
 Start each of these in its own terminal, from the repository root:
 
 ```bash
-# 1. The language model, e.g. llama.cpp (--sleep-idle-seconds lets MindBeat free its memory before music)
+# 1. The language model, e.g. llama.cpp (--sleep-idle-seconds lets Reasonance free its memory before music)
 llama-server -m <model.gguf> --port 8080 -c 8192 --sleep-idle-seconds 20
 
 # 2. The backend
@@ -64,7 +64,7 @@ git clone https://github.com/ACE-Step/ACE-Step-1.5.git ../ACE-Step-1.5
 cd ../ACE-Step-1.5 && uv sync && uv run acestep-download
 ```
 
-You do not need to start it. With `ACESTEP_MANAGED=true` (the default) MindBeat starts the ACE-Step
+You do not need to start it. With `ACESTEP_MANAGED=true` (the default) Reasonance starts the ACE-Step
 server for each song and stops it afterwards, because ACE-Step keeps its models (about 20 GB on
 Apple Silicon) in memory until it exits. A song takes about two minutes on an M3 Max: the language
 model goes to sleep, ACE-Step starts and loads, sings for about 30 seconds of compute, and stops.
@@ -91,7 +91,7 @@ Live tests against the real LLM: `uv run pytest -m live`.
 
 # Legacy
 
-MindBeat grew out of Studio&Play, a 2021 project. Its code is in [`legacy/`](legacy/). The original README follows.
+Reasonance (first called MindBeat) grew out of Studio&Play, a 2021 project. Its code is in [`legacy/`](legacy/). The original README follows.
 
 ## Studio&Play
 

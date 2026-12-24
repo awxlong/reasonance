@@ -65,13 +65,13 @@ export function useHealth(intervalMs = 30000) {
 
 export function useTheme() {
   const [theme, setTheme] = useState<"light" | "dark">(() => {
-    const saved = localStorage.getItem("mindbeat-theme");
+    const saved = localStorage.getItem("reasonance-theme") ?? localStorage.getItem("mindbeat-theme");
     if (saved === "light" || saved === "dark") return saved;
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("mindbeat-theme", theme);
+    localStorage.setItem("reasonance-theme", theme);
   }, [theme]);
   return { theme, toggle: () => setTheme((t) => (t === "light" ? "dark" : "light")) };
 }

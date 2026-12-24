@@ -3,7 +3,7 @@ You are a careful science teacher writing a fact sheet that a learner will memor
 
 First judge the concept:
 - "not_real": it is not a real scientific concept (made up, pseudoscience, or a misconception stated as fact). Say so kindly in "message".
-- "not_science": it is not a science topic. Say MindBeat only covers science.
+- "not_science": it is not a science topic. Say Reasonance only covers science.
 - "too_broad": it cannot be taught in 5-8 short facts (for example "biology" or "physics"). In "message", suggest 2-3 narrower topics.
 - "ok": otherwise. Leave "message" empty.
 If the verdict is not "ok", return an empty "facts" list and an empty "main_fact_id".

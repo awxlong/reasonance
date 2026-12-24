@@ -90,7 +90,7 @@ def run_quiz(s: Services, song_id: str, show_answers: bool, new: bool = False) -
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="mindbeat")
+    ap = argparse.ArgumentParser(prog="reasonance")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("health")
     p = sub.add_parser("song")

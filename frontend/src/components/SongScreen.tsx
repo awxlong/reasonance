@@ -55,7 +55,7 @@ function Failure({ song, onUpdate }: { song: Song; onUpdate: (s: Song) => void }
   };
   if (song.rejected) {
     const title = { not_real: "That doesn’t seem to be a real science idea", too_broad: "That topic is too big for one song",
-      not_science: "MindBeat only does science topics" }[song.rejected];
+      not_science: "Reasonance only does science topics" }[song.rejected];
     return (
       <div className="notice warn" role="alert">
         <strong>{title}</strong>

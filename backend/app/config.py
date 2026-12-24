@@ -34,7 +34,7 @@ class Settings:
     llm_temperature: float = 0.3
     llm_timeout: float = 300.0
     acestep_base_url: str = "http://localhost:8001"
-    # managed: MindBeat starts the ACE-Step server for each song and stops it afterwards,
+    # managed: Reasonance starts the ACE-Step server for each song and stops it afterwards,
     # because ACE-Step keeps its models (about 20 GB on Apple Silicon) in memory until it exits.
     acestep_managed: bool = True
     acestep_dir: Path = field(default_factory=lambda: REPO_ROOT.parent / "ACE-Step-1.5")
@@ -48,7 +48,7 @@ class Settings:
 
     @property
     def db_path(self) -> Path:
-        return self.data_dir / "mindbeat.sqlite3"
+        return self.data_dir / "reasonance.sqlite3"
 
     @property
     def audio_dir(self) -> Path:

@@ -134,7 +134,7 @@ wheels = [
 ]
 
 [[package]]
-name = "mindbeat-backend"
+name = "reasonance-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

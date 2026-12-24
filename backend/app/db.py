@@ -16,6 +16,9 @@ class SongNotFound(KeyError):
 class DB:
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
+        legacy = path.with_name("mindbeat.sqlite3")  # the app was called MindBeat before
+        if not path.exists() and legacy.exists():
+            legacy.rename(path)
         self._conn = sqlite3.connect(path, check_same_thread=False)
         self._lock = threading.Lock()
         with self._lock, self._conn:

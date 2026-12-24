@@ -1,6 +1,6 @@
-# MindBeat
+# Reasonance
 
-MindBeat turns a science concept into a short sung song, then quizzes the learner on it. Learners are any age and will be tested on the material later, so **factual accuracy and later recall matter more than musical polish**.
+Reasonance turns a science concept into a short sung song, then quizzes the learner on it. Learners are any age and will be tested on the material later, so **factual accuracy and later recall matter more than musical polish**.
 
 Everything runs locally and free. No cloud APIs, API keys, accounts or telemetry.
 
@@ -66,7 +66,7 @@ uv run acestep-api      # http://localhost:8001, downloads models on first run
 
 On macOS use `start_api_server_macos.sh`; on Windows, `start_api_server.bat`.
 
-MindBeat, once scaffolded (run each line in its own terminal, from the repo root):
+Reasonance, once scaffolded (run each line in its own terminal, from the repo root):
 
 ```bash
 cd backend && uv sync && uv run uvicorn app.main:app --reload --port 8000

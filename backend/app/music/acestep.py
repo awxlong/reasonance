@@ -3,7 +3,7 @@
 Flow: POST /release_task -> poll POST /query_result -> GET /v1/audio?path=... -> copy into DATA_DIR.
 
 Managed mode (default): ACE-Step keeps its models in memory until the process exits (about
-20 GB on Apple Silicon), which leaves no room for the language model afterwards. So MindBeat
+20 GB on Apple Silicon), which leaves no room for the language model afterwards. So Reasonance
 starts the ACE-Step server just before composing and stops it as soon as the file is saved.
 """
 from __future__ import annotations

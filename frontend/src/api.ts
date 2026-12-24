@@ -22,7 +22,7 @@ export function errorMessage(body: unknown, status: number): string {
       })
       .join("; ");
   }
-  if (status === 0) return "Cannot reach the MindBeat server. Is the backend running?";
+  if (status === 0) return "Cannot reach the Reasonance server. Is the backend running?";
   return `Something went wrong (HTTP ${status}).`;
 }
 

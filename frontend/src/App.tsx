@@ -33,7 +33,7 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="topbar">
         <a className="brand" href="#/">
-          <span className="brand-mark" aria-hidden="true">♪</span> MindBeat
+          <span className="brand-mark" aria-hidden="true">♪</span> Reasonance
         </a>
         <button className="quiet" onClick={toggle} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}>
           <span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span>

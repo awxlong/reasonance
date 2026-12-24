@@ -50,7 +50,7 @@ export default function CreateScreen() {
   return (
     <>
       <h1>Turn a science topic into a song</h1>
-      <p className="muted">Pick a topic, choose a style, and MindBeat writes the facts, a song to remember them, and a quiz.</p>
+      <p className="muted">Pick a topic, choose a style, and Reasonance writes the facts, a song to remember them, and a quiz.</p>
 
       <form className="card" onSubmit={submit} noValidate>
         <div style={{ marginBottom: "1.25rem" }}>

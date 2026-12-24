@@ -11,7 +11,7 @@ export default function HealthBanner({ health, unreachable, check }: Props) {
   if (unreachable) {
     return (
       <div className="notice bad" role="alert">
-        <strong>The MindBeat server is not running.</strong>
+        <strong>The Reasonance server is not running.</strong>
         Start it from the repository folder:
         <code className="cmd">cd backend && uv run uvicorn app.main:app --reload --port 8000</code>
         <button className="quiet" onClick={check}>Check again</button>

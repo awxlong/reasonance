@@ -1,6 +1,22 @@
-# Reasonance
+<p align="center">
+  <img src="assets/brand/logo.svg" alt="Reasonance logo: a brain with a music note" width="140">
+</p>
 
-Reasonance turns a science concept into a short sung song, then quizzes the learner on it.
+<h1 align="center">Reasonance</h1>
+
+<p align="center"><strong>Turn any science topic into a song you can remember, then test yourself.</strong><br>
+Local AI writes the facts, the lyrics and a quiz; a local music model sings it. Free, private, offline.</p>
+
+<p align="center">
+  <a href="https://awxlong.github.io/reasonance/"><strong>&#9654; Listen to a sample song and try its quiz</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://awxlong.github.io/reasonance/demo.mp4">Watch the 1-minute demo with sound</a>
+</p>
+
+<p align="center">
+  <a href="https://awxlong.github.io/reasonance/"><img src="docs/demo.gif" alt="Demo: typing 'how photosynthesis works', reviewing the AI-written facts and lyrics, playing the sung song with the current line highlighted, and taking the quiz" width="820"></a>
+</p>
+
 Type a topic, pick a style (pop, rap, rock, lullaby, jazz) and a level, and Reasonance:
 
 1. writes a short fact sheet,
@@ -70,6 +86,12 @@ Apple Silicon) in memory until it exits. A song takes about two minutes on an M3
 model goes to sleep, ACE-Step starts and loads, sings for about 30 seconds of compute, and stops.
 With `MUSIC_BACKEND=mock` the app plays a placeholder tone instead, which is enough to try the flow.
 
+Build a shareable demo page for any finished song (facts, the sung song with highlighted lyrics, the quiz):
+
+```bash
+cd backend && uv run python ../scripts/build_demo_page.py <song_id> <out_dir> [--video demo.mp4]
+```
+
 Command-line driver (from `backend/`):
 
 ```bash
@@ -88,6 +110,13 @@ Live tests against the real LLM: `uv run pytest -m live`.
 - [x] 3. UI: create, song and quiz screens (mock music)
 - [x] 4. Real music: ACE-Step client, LLM unloading, playback
 - [ ] 5. Progress: history, missed facts, re-sing in another genre, review reminders
+
+## Credits and licences
+
+- **Text:** facts, lyrics and quiz come from [Qwen4](https://huggingface.co/Qwen) (Apache 2.0), run locally with llama.cpp or Ollama.
+- **Music and voice:** [ACE-Step 1.5](https://github.com/ACE-Step/ACE-Step-1.5) (MIT code and weights). Its model card allows commercial use of outputs and asks users to disclose AI involvement.
+- **The sample song** on the demo page is fully AI-generated, from original lyrics and a style prompt that names no artist or song. No voice was cloned. It is labelled as AI-generated wherever it is shown.
+- Generated audio is never committed to this repository; the demo page is built with `scripts/build_demo_page.py` and hosted separately.
 
 # Legacy
 

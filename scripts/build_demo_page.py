@@ -2,7 +2,7 @@
 
     cd backend && uv run python ../scripts/build_demo_page.py <song_id> <out_dir> [--video demo.mp4] [--poster p.jpg]
 
-Writes <out_dir>/index.html plus song.mp3, logo.svg (and demo.mp4 / poster.jpg if given). The page shows the
+Writes <out_dir>/index.html plus song.mp3, logo.png (and demo.mp4 / poster.jpg if given). The page shows the
 facts, plays the real ACE-Step song with an approximate line highlight, and lets visitors try the quiz.
 The output is meant for a static host (e.g. a GitHub Pages site), not for this repository: audio is never
 committed here.
@@ -35,7 +35,7 @@ def build(song_id: str, out: Path, video: Path | None, poster: Path | None) -> N
         raise SystemExit("That song is not finished (needs lyrics, a quiz and audio).")
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy(settings.audio_dir / song.audio_file, out / "song.mp3")
-    shutil.copy(ROOT / "assets" / "brand" / "logo.svg", out / "logo.svg")
+    shutil.copy(ROOT / "frontend" / "public" / "logo.png", out / "logo.png")
     if video:
         shutil.copy(video, out / "demo.mp4")
     if poster:
@@ -83,7 +83,7 @@ TEMPLATE = """<!doctype html>
 <meta name="color-scheme" content="light dark">
 <title>Reasonance demo: __TITLE__</title>
 <meta name="description" content="Reasonance turns a science topic into a song you can remember, then quizzes you. Listen to a sample about __CONCEPT__.">
-<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" href="logo.png">
 <style>
 :root{--accent:#534ab7;--accent-strong:#40389a;--accent-soft:#ecebfa;--on-accent:#fff;--bg:#f7f7fb;--surface:#fff;--surface-2:#f0eff7;
 --text:#1c1b29;--muted:#55536a;--border:#d6d4e6;--ok:#1d6b3a;--ok-soft:#e3f3e8;--bad:#a3261f;--bad-soft:#fbe7e5;--focus:#534ab7}
@@ -128,7 +128,7 @@ footer{font-size:.85rem;color:var(--muted)}
 <body>
 <main>
   <header class="hero">
-    <img src="logo.svg" alt="Reasonance logo: a brain with a music note">
+    <img src="logo.png" alt="Reasonance logo: a brain with a music note">
     <div>
       <h1>Reasonance</h1>
       <p class="tag">Turn any science topic into a song you can remember, then test yourself.</p>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/logo.svg" alt="Reasonance logo: a brain with a music note" width="140">
+  <img src="assets/logo.png" alt="Reasonance logo: a brain with a music note" width="160">
 </p>
 
 <h1 align="center">Reasonance</h1>

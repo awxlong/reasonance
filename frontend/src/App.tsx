@@ -33,7 +33,7 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="topbar">
         <a className="brand" href="#/">
-          <img className="brand-mark" src={theme === "dark" ? "/logo-dark.svg" : "/logo.svg"} alt="" aria-hidden="true" />
+          <img className="brand-mark" src="/logo.png" alt="" aria-hidden="true" />
           Reasonance
         </a>
         <button className="quiet" onClick={toggle} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}>

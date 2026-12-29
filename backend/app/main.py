@@ -1,9 +1,9 @@
 """HTTP routes."""
 from __future__ import annotations
 
-from functools import cache
-
 import re
+from datetime import datetime, timezone
+from functools import cache
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -15,9 +15,10 @@ from .music.acestep import AceStepMusic
 from .music.base import MusicBackend
 from .music.mock import MockMusic
 from .pipeline import Pipeline
+from .progress import missed_facts, progress
 from .quiz import public_quiz, score
-from .schemas import (Health, QuizPublic, QuizResult, QuizSubmission, ServiceHealth, Song, SongCreate, SongCreated,
-                      SongPatch, Status)
+from .schemas import (Health, Progress, QuizPublic, QuizResult, QuizSubmission, ResingRequest, ServiceHealth, Song,
+                      SongCreate, SongCreated, SongPatch, Status)
 from .validate import lyric_errors, lyric_warnings
 
 
@@ -161,6 +162,31 @@ def create_app(services: Services | None = None) -> FastAPI:
         song.quiz_results.append(result)
         svc().db.save(song)
         return result
+
+    @app.post("/api/songs/{song_id}/resing", response_model=SongCreated, status_code=201)
+    def resing(song_id: str, req: ResingRequest) -> SongCreated:
+        """Re-sing a song's weak facts in another style, as a new song that starts at the lyrics."""
+        song = get_song(song_id)
+        if req.fact_ids is None:
+            if not song.quiz_results:
+                raise HTTPException(409, "Take the quiz first, so Reasonance knows which facts to practise.")
+            wanted = [m.fact.id for m in missed_facts([song])]  # most-missed first
+            if not wanted:
+                raise HTTPException(409, "You got every question right in your last quiz; nothing to re-sing.")
+        else:
+            wanted = req.fact_ids
+            known = {f.id for f in song.facts}
+            unknown = [i for i in wanted if i not in known]
+            if not wanted or unknown:
+                raise HTTPException(422, f"Choose facts from this song; unknown: {unknown}" if unknown
+                                    else "Choose at least one fact to re-sing.")
+        new = svc().pipeline.create_resing(song, req.genre, wanted)
+        svc().start(new.id)
+        return SongCreated(song_id=new.id)
+
+    @app.get("/api/progress", response_model=Progress)
+    def get_progress() -> Progress:
+        return progress(svc().db.list(limit=500), datetime.now(timezone.utc))
 
     @app.get("/api/audio/{name}")
     def audio(name: str) -> FileResponse:

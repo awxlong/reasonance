@@ -264,6 +264,8 @@ class Song(BaseModel):
     quiz_results: list[QuizResult] = []
     audio_file: str | None = None
     audio_note: str | None = None
+    parent_id: str | None = Field(default=None, description="the song this one re-sings weak facts from")
+    focus_fact_ids: list[str] = Field(default=[], description="the weak facts a re-sing was made for")
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -274,6 +276,57 @@ class Song(BaseModel):
     @property
     def has_quiz(self) -> bool:
         return bool(self.quiz)
+
+
+class ResingRequest(BaseModel):
+    genre: Genre
+    fact_ids: list[str] | None = Field(default=None, description="facts to re-sing; default: those missed in the latest quiz")
+
+
+# ---------------------------------------------------------------- progress
+
+class ReviewStep(BaseModel):
+    days: int
+    due_at: datetime
+    done_at: datetime | None = None
+
+
+class ReviewPlan(BaseModel):
+    state: Literal["not_started", "upcoming", "due", "complete"]
+    steps: list[ReviewStep] = []
+    next_due_at: datetime | None = None
+
+
+class SongSummary(BaseModel):
+    id: str
+    title: str
+    concept: str
+    genre: Genre
+    level: Level
+    status: Status
+    created_at: datetime
+    parent_id: str | None
+    attempts: int
+    latest_blank: Score | None
+    latest_understanding: Score | None
+    last_quiz_at: datetime | None
+    review: ReviewPlan
+
+
+class MissedFact(BaseModel):
+    song_id: str
+    song_title: str
+    concept: str
+    genre: Genre
+    fact: Fact
+    times_missed: int
+    last_missed_at: datetime
+
+
+class Progress(BaseModel):
+    songs: list[SongSummary]
+    due: list[SongSummary]
+    missed: list[MissedFact]
 
 
 class ServiceHealth(BaseModel):

@@ -19,7 +19,9 @@ from .db import DB
 from .llm import LLMClient, LLMError, dumps
 from .music.base import MusicBackend, MusicError, SongRequest
 from .quiz import build_quiz
-from .schemas import ConceptRejected, FactSheet, Level, Lyrics, Question, QuizDraft, Song, SongCreate, Status
+from .progress import resing_facts
+from .schemas import (ConceptRejected, FactSheet, Genre, Level, Lyrics, Question, QuizDraft, Song, SongCreate,
+                      Status)
 from .validate import lyric_errors, lyric_warnings, quiz_errors
 
 log = logging.getLogger(__name__)
@@ -109,6 +111,15 @@ class Pipeline:
     def create(self, req: SongCreate) -> Song:
         song = Song(id=uuid.uuid4().hex[:12], concept=req.concept, genre=req.genre, level=req.level,
                     status=Status.writing_facts)
+        return self.db.save(song)
+
+    def create_resing(self, parent: Song, genre: Genre, fact_ids: list[str]) -> Song:
+        """A new song from a song's weak facts, in another style. Starts at the lyrics:
+        the facts were already checked by the learner."""
+        facts, main = resing_facts(parent, fact_ids)
+        song = Song(id=uuid.uuid4().hex[:12], concept=parent.concept, genre=genre, level=parent.level,
+                    status=Status.writing_lyrics, facts=[f.model_copy() for f in facts], main_fact_id=main,
+                    parent_id=parent.id, focus_fact_ids=list(dict.fromkeys(fact_ids)))
         return self.db.save(song)
 
     def run(self, song_id: str) -> Song:

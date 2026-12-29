@@ -118,28 +118,16 @@ Live tests against the real LLM: `uv run pytest -m live`.
 - **The sample song** on the demo page is fully AI-generated, from original lyrics and a style prompt that names no artist or song. No voice was cloned. It is labelled as AI-generated wherever it is shown.
 - Generated audio is never committed to this repository; the demo page is built with `scripts/build_demo_page.py` and hosted separately.
 
-# Legacy
+## Legacy
 
-Reasonance (first called MindBeat) grew out of Studio&Play, a 2021 project. Its code is in [`legacy/`](legacy/). The original README follows.
+Reasonance (originally called Studio&Play) was an idea I had since 2021, before the advent of agentic coding. The original intention was to explore how artificial intelligence can serve as a tool to support in memorization by converting your study notes into lyrics of a song. This idea is based on prior research [1,2,3] finding that mnemonics and melody helps with memory recall. 
 
-## Studio&Play
+Future work can explore multi-lingual song lyric generation from user study notes (perhaps a screenshot of your written notes).
 
-I'm working on a project title Studio&Play, which explores how artificial intelligence can serve as a tool to support us in the field of education. 
+### References (non-exhaustive)
 
-Studio&Play is a natural language processing (NLP) model that transforms study notes into lyrics of a song. It's meant to help the user make study notes easier to remember through mnemonics, thus boosting memory recall performance. 
+1. Dunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., & Willingham, D. T. (2013). Improving students’ learning with effective learning techniques: Promising directions from cognitive and educational psychology. Psychological Science in the Public Interest, 14(1), 4–58. https://doi.org/10.1177/1529100612453266
 
-The project is in its planning and developing stage:
+2. Knott, D., & Thaut, M. H. (2018). Musical mnemonics enhance verbal memory in typically developing children. Frontiers in Education, 3. https://doi.org/10.3389/feduc.2018.00031
 
-### 1. "Translating" study notes into song lyrics
-I first want to decide which model architecture to use. I'm considering a long-short term memory seq2seq model, or the transformer architecture. If it's the former, I'll employ the code that's offered by Coursera's course on sequence models as part of the deep learning specialization by Prof. Andrew Ng. If it's the latter I plan to work on the template code for the transformer implementation available at http://nlp.seas.harvard.edu/2018/04/03/attention.html. 
-
-#### 1.1 Training data
-The training dataset is made up by me. It contains study notes for certain subject like Chemistry, and song lyrics belonging to a song adapted to some study notes that can be found at YouTube. They're separated by a ;
-
-### 2. Melody composition out of the song lyrics
-After the song lyrics are obtained, I want to pass it through a model discussed at https://deepai.org/publication/neural-melody-composition-from-lyrics or https://www.researchgate.net/publication/336022287_Komposer-Automated_Musical_Note_Generation_based_on_Lyrics_with_Recurrent_Neural_Networks to generate a melody out of them. 
-
-The idea is that the model is multi-lingual, and can work for study notes that are in Chinese, Spanish and English. 
-
-My project is open to be used for educational purposes, either by teachers of students, in order to make education more interactive and joyful. 
-
+3. Tamminen, J., Rastle, K., Darby, J., Lucas, R., & Williamson, V. J. (2015). The impact of music on learning and consolidation of novel words. Memory, 25(1), 107–121. https://doi.org/10.1080/09658211.2015.1130843

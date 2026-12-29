@@ -109,7 +109,7 @@ Live tests against the real LLM: `uv run pytest -m live`.
 - [x] 2. Quiz: generation, scoring, tests
 - [x] 3. UI: create, song and quiz screens (mock music)
 - [x] 4. Real music: ACE-Step client, LLM unloading, playback
-- [ ] 5. Progress: history, missed facts, re-sing in another genre, review reminders
+- [x] 5. Progress: history, missed facts, re-sing in another genre, review reminders
 
 ## Credits and licences
 

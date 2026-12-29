@@ -267,3 +267,11 @@ code.cmd {
 .resing .choices { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .resing .choice { display: flex; align-items: center; gap: 0.5rem; }
 .resing fieldset { margin-bottom: 0.8rem; }
+
+/* ---------- create: where the facts come from */
+.tabs { display: flex; gap: 0.25rem; border-bottom: 2px solid var(--border); margin-bottom: 1rem; }
+.tab { border: 0; border-radius: 10px 10px 0 0; background: transparent; min-height: 48px; padding: 0.5rem 1rem;
+  margin-bottom: -2px; border-bottom: 3px solid transparent; color: var(--muted); display: inline-flex; gap: 0.5rem; align-items: center; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 750; }
+.tab:hover:not([aria-selected="true"]) { background: var(--surface-2); }
+.steps-list { padding-left: 1.3rem; margin: 0 0 1rem; display: grid; gap: 0.35rem; }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api, ApiError } from "../api";
 import { go, href } from "../route";
 import { GENRES, LEVELS, type Genre, type Level, type Song } from "../types";
@@ -26,6 +26,7 @@ export default function CreateScreen() {
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<Song[]>([]);
   const [due, setDue] = useState(0);
+  const [tab, setTab] = useState<"topic" | "notes">("topic");
 
   useEffect(() => {
     api.listSongs().then(setRecent).catch(() => setRecent([]));
@@ -60,7 +61,10 @@ export default function CreateScreen() {
       )}
       <p className="muted">Pick a topic, choose a style, and Reasonance writes the facts, a song to remember them, and a quiz.</p>
 
-      <form className="card" onSubmit={submit} noValidate>
+      <SourceTabs tab={tab} onChange={setTab} />
+      {tab === "notes" && <NotesPanel />}
+      <form className="card" onSubmit={submit} noValidate id="panel-topic" role="tabpanel" aria-labelledby="tab-topic"
+            hidden={tab !== "topic"}>
         <div style={{ marginBottom: "1.25rem" }}>
           <label htmlFor="concept">What do you want to learn?</label>
           <input
@@ -137,5 +141,55 @@ export default function CreateScreen() {
         </section>
       )}
     </>
+  );
+}
+
+const TABS = [
+  { id: "topic", label: "Type a topic" },
+  { id: "notes", label: "From my notes" },
+] as const;
+
+/** Where the facts come from. Arrow keys move between tabs, as in the WAI-ARIA tabs pattern. */
+function SourceTabs({ tab, onChange }: { tab: "topic" | "notes"; onChange: (t: "topic" | "notes") => void }) {
+  function onKey(e: KeyboardEvent<HTMLButtonElement>) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const next = tab === "topic" ? "notes" : "topic";
+    onChange(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  }
+  return (
+    <div className="tabs" role="tablist" aria-label="Where the facts come from">
+      {TABS.map((t) => (
+        <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" className="tab"
+                aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1}
+                onClick={() => onChange(t.id)} onKeyDown={onKey}>
+          {t.label}
+          {t.id === "notes" && <span className="badge">Coming soon</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function NotesPanel() {
+  return (
+    <section className="card" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes">
+      <h2>Make a song from your own notes</h2>
+      <p>
+        Soon you will be able to take a photo of your class notes and get a song about exactly what your
+        course says, in the language you study in.
+      </p>
+      <ol className="steps-list">
+        <li>Take a photo or screenshot of your notes.</li>
+        <li>Reasonance reads the writing, and you fix anything it read wrongly.</li>
+        <li>It picks out the key facts, showing where each one came from in your notes.</li>
+        <li>Choose a language and a style, and it sings them, then quizzes you.</li>
+      </ol>
+      <p className="small muted" style={{ margin: 0 }}>
+        Like everything in Reasonance, this will run on your own computer: your notes never leave it. For now,
+        type your topic in the other tab.
+      </p>
+    </section>
   );
 }

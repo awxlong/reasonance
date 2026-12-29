@@ -92,6 +92,52 @@ export interface Song {
   audio_note: string | null;
   audio_url: string | null;
   has_quiz: boolean;
+  parent_id: string | null;
+  focus_fact_ids: string[];
+}
+
+export interface ReviewStep {
+  days: number;
+  due_at: string;
+  done_at: string | null;
+}
+
+export interface ReviewPlan {
+  state: "not_started" | "upcoming" | "due" | "complete";
+  steps: ReviewStep[];
+  next_due_at: string | null;
+}
+
+export interface SongSummary {
+  id: string;
+  title: string;
+  concept: string;
+  genre: Genre;
+  level: Level;
+  status: Status;
+  created_at: string;
+  parent_id: string | null;
+  attempts: number;
+  latest_blank: Score | null;
+  latest_understanding: Score | null;
+  last_quiz_at: string | null;
+  review: ReviewPlan;
+}
+
+export interface MissedFact {
+  song_id: string;
+  song_title: string;
+  concept: string;
+  genre: Genre;
+  fact: Fact;
+  times_missed: number;
+  last_missed_at: string;
+}
+
+export interface Progress {
+  songs: SongSummary[];
+  due: SongSummary[];
+  missed: MissedFact[];
 }
 
 export interface ServiceHealth {

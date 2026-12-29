@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api";
 import { href } from "../route";
-import type { QuizPublic, QuizResult } from "../types";
+import { PROGRESS_CHANGED, reviewText } from "../review";
+import type { QuizPublic, QuizResult, SongSummary } from "../types";
+import ResingPanel from "./ResingPanel";
 
 const LETTERS = "ABCD";
 const KIND_LABEL = { blank: "Remember the song", understanding: "Use what you learned" } as const;
@@ -37,6 +39,7 @@ export default function QuizScreen({ id }: { id: string }) {
     setBusy(true);
     try {
       setResult(await api.submitQuiz(id, answers));
+      window.dispatchEvent(new Event(PROGRESS_CHANGED));
       window.scrollTo(0, 0);
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : String(e));
@@ -81,6 +84,10 @@ export default function QuizScreen({ id }: { id: string }) {
 
 function Results({ result, songId, onRetake }: { result: QuizResult; songId: string; onRetake: () => void }) {
   const { blank_score: b, understanding_score: u } = result;
+  const [summary, setSummary] = useState<SongSummary | null>(null);
+  useEffect(() => {
+    api.progress().then((p) => setSummary(p.songs.find((s) => s.id === songId) ?? null)).catch(() => setSummary(null));
+  }, [songId, result]);
   return (
     <>
       <h1>Your results</h1>
@@ -111,7 +118,18 @@ function Results({ result, songId, onRetake }: { result: QuizResult; songId: str
               </li>
             ))}
           </ul>
+          {summary && (
+            <ResingPanel songId={songId} currentGenre={summary.genre} factIds={result.missed_facts.map((f) => f.id)}
+                         idPrefix="resing-results" />
+          )}
         </section>
+      )}
+
+      {summary && (
+        <div className="notice info" role="status">
+          <strong>Next review</strong>
+          {reviewText(summary.review)} <a href={href({ screen: "progress" })}>See all your progress</a>
+        </div>
       )}
 
       <section className="card" aria-labelledby="answers-h">

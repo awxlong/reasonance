@@ -137,7 +137,7 @@ legend { font-weight: 600; margin-bottom: 0.5rem; padding: 0; }
   border: 2px solid var(--border); border-radius: 12px; background: var(--surface);
   cursor: pointer; font-weight: 600;
 }
-.choice input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); margin: 0; }
+.choice input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); margin: 0; flex: none; }
 .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .choice .hint { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
@@ -247,3 +247,23 @@ code.cmd {
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0;
 }
+
+/* ---------- progress */
+.topnav { display: flex; align-items: center; gap: 0.5rem; }
+.topnav a.nav { font-weight: 650; text-decoration: none; padding: 0.5rem 0.8rem; border-radius: 10px; min-height: 44px; display: inline-flex; align-items: center; gap: 0.4rem; }
+.topnav a.nav:hover { background: var(--surface-2); }
+.topnav a.nav[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
+.count { background: var(--accent); color: var(--on-accent); border-radius: 99px; padding: 0 0.5rem; font-size: 0.8rem; font-weight: 800; }
+.block { display: block; margin-top: 0.15rem; }
+.badge + .block, .muted + .badge, strong + .badge { margin-left: 0.4rem; }
+.fact .badge { margin-left: 0.4rem; }
+.due-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.due-item { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: 0.8rem 0.9rem; border-radius: 10px; background: var(--surface-2); border-left: 4px solid var(--accent); }
+.missed-group { padding: 1rem 0; border-top: 1px solid var(--border); }
+.missed-group:first-of-type { border-top: 0; padding-top: 0.25rem; }
+.missed-group h3 a { color: var(--text); }
+.resing { margin-top: 1rem; }
+.resing .choices { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.resing .choice { display: flex; align-items: center; gap: 0.5rem; }
+.resing fieldset { margin-bottom: 0.8rem; }

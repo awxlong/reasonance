@@ -28,6 +28,12 @@ export default function SongScreen({ id, onProblem }: { id: string; onProblem: (
       <p className="muted">
         {song.concept} · {GENRE_LABEL[song.genre].name} · {song.level}
       </p>
+      {song.parent_id && (
+        <p className="notice info">
+          A new song for the facts you missed ({song.focus_fact_ids.join(", ")}),
+          from <a href={href({ screen: "song", id: song.parent_id })}>your earlier song</a>.
+        </p>
+      )}
 
       <div className="card">
         <StageList status={song.status} failedStage={song.failed_stage} />

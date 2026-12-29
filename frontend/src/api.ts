@@ -1,4 +1,4 @@
-import type { Fact, Genre, Health, Level, Lyrics, QuizPublic, QuizResult, Song } from "./types";
+import type { Fact, Genre, Health, Level, Lyrics, Progress, QuizPublic, QuizResult, Song } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -58,4 +58,7 @@ export const api = {
   getQuiz: (id: string) => request<QuizPublic>("GET", `/api/songs/${id}/quiz`),
   submitQuiz: (id: string, answers: Record<string, number>) =>
     request<QuizResult>("POST", `/api/songs/${id}/quiz/submit`, { answers }),
+  progress: () => request<Progress>("GET", "/api/progress"),
+  resing: (id: string, genre: Genre, factIds?: string[]) =>
+    request<{ song_id: string }>("POST", `/api/songs/${id}/resing`, factIds ? { genre, fact_ids: factIds } : { genre }),
 };

@@ -25,9 +25,11 @@ export default function CreateScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<Song[]>([]);
+  const [due, setDue] = useState(0);
 
   useEffect(() => {
     api.listSongs().then(setRecent).catch(() => setRecent([]));
+    api.progress().then((p) => setDue(p.due.length)).catch(() => setDue(0));
   }, []);
 
   async function submit(e: FormEvent) {
@@ -50,6 +52,12 @@ export default function CreateScreen() {
   return (
     <>
       <h1>Turn a science topic into a song</h1>
+      {due > 0 && (
+        <div className="notice info" role="status">
+          <strong>{due === 1 ? "1 song is" : `${due} songs are`} due for review</strong>
+          A quick listen and quiz now helps you remember. <a href={href({ screen: "progress" })}>Review now</a>
+        </div>
+      )}
       <p className="muted">Pick a topic, choose a style, and Reasonance writes the facts, a song to remember them, and a quiz.</p>
 
       <form className="card" onSubmit={submit} noValidate>
@@ -125,6 +133,7 @@ export default function CreateScreen() {
               </li>
             ))}
           </ul>
+          <p style={{ margin: "0.8rem 0 0" }}><a href={href({ screen: "progress" })}>See all your songs, scores and reviews</a></p>
         </section>
       )}
     </>
